@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: project-budget-monitor
+    runtime: python
+    plan: free
+    buildCommand: uv sync --locked && uv run --locked python db/build.py
+    startCommand: uv run --locked marimo run budget_monitor.py --host 0.0.0.0 --port $PORT --headless
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false

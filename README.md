@@ -10,6 +10,55 @@
 
 ## How to use it
 
-1. Open this folder in a terminal.
-2. `uv sync`
-3. `uv run marimo run <your-notebook>.py`, with the path to your notebook in place of `<your-notebook>.py`, angle brackets included.
+Select a project to see its recorded spending and budget balance. Choose a GPU configuration and the hours you expect to run it, then read the estimated cost and remaining budget. Select **Generate meeting update** for a two-sentence explanation.
+
+Run from the repository root:
+
+```sh
+uv sync --locked
+uv run python db/build.py
+uv run marimo run budget_monitor.py
+```
+
+Set `OPENROUTER_API_KEY` in your local `.env` or in the Render service’s Environment settings to enable the AI summary. If the instructor specifies a model, set `OPENROUTER_MODEL` to that model ID. To deploy, create a Render Blueprint using this repository and the included [render.yaml](render.yaml).
+
+Public Render URL and WebEx walkthrough: pending.
+
+## The person who tried it
+
+Phil Ahn and Ian Cox are the intended outside testers. A completed test and feedback have yet to be recorded.
+
+## How I know these numbers are right
+
+For **Internal Knowledge Search**, Python sums the original expense rows to **$12,666.57**, matching SQL. Against a **$20,000.00** budget, the remaining balance is **$7,333.43**. At the December 13 snapshot price of **$0.40/hour**, 100 hours on an Nvidia T4 - small costs **$40.00**, leaving **$7,293.43** after the proposed run.
+
+Run `uv run python verify_budget.py` to repeat the [independent CSV check](verify_budget.py). It compares every project's budget and expenses to the query the app actually uses. All 12 matched.
+
+## The SQL join and the AI step
+
+The [budget query in the notebook](budget_monitor.py#L59) joins projects and expenses on their shared project ID. A left join keeps projects with no expenses; their spending is zero. Adding expenses before subtracting the total from the project budget prevents counting the budget once per expense. The project selected by the user is passed as a query parameter.
+
+```sql
+SELECT p.project_name, p.budget, COALESCE(SUM(e.amount), 0) AS spent
+FROM projects AS p
+LEFT JOIN expenses AS e ON p.project_id = e.project_id
+WHERE p.project_id = ?
+GROUP BY p.project_id, p.project_name, p.budget;
+```
+
+The [AI cell](budget_monitor.py#L146) sends the selected scenario and calculated figures to OpenRouter when the user asks for a meeting update. The model translates the result into a budget decision and mentions the leading expense category. The cost estimate and balance shown on screen come directly from the calculations.
+
+## The verification question
+
+One question about the generated query was whether a project with no expenses would disappear. Starting with 12 projects and 180 expense rows, the left join returned 182 rows: each expense appeared once, and the two projects with no expenses each appeared once. Grouping returned all 12 projects. Selecting **Customer Feedback Pilot** confirmed its full **$8,000** was available. At **$2.50/hour**, 3,200 hours exactly used the budget, while 3,200.25 hours went **$0.63 over** after rounding the run cost to cents. This checks the affordability decision, including the boundary at zero.
+
+## Going further
+
+GPU prices can change. The [refresh script](db/refresh_rates.py) downloads the [original Hugging Face Spaces GPU table](https://raw.githubusercontent.com/huggingface/hub-docs/main/docs/hub/spaces-gpus.md), checks the active prices, and replaces the snapshot only after successfully parsing it. On **December 13, 2026 (UTC)** it loaded 18 prices and skipped two hardware rows marked retired. The app shows the download date beside the estimate. Run these commands from the repository root to refresh the rates:
+
+```sh
+uv run python db/refresh_rates.py
+uv run python db/build.py
+```
+
+Project finances come from the original [BabsonAI Labs course database](https://github.com/theshubhamshirke-commits/oim7510/tree/main/projects/db) and are fictional. Hourly prices are published prices for the listed Hugging Face Spaces configurations.
