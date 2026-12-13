@@ -89,7 +89,7 @@ def _(Decimal, ROUND_HALF_UP, get_budget, gpu, hours, mo, money, project, query)
             mo.stat(label="Spent so far", value=money(spent)),
             mo.stat(label="Available before run", value=money(balance)),
         ], widths="equal"),
-        mo.callout(mo.md(f"**{decision} · {outcome}**  \nEstimated compute cost: **{money(run_cost)}** ({hours.value:g} hours × {money(rate)}/hour)."),
+        mo.callout(mo.plain_text(f"{decision} · {outcome}\nEstimated compute cost: {money(run_cost)} ({hours.value:g} hours × {money(rate)}/hour)."),
                    kind="success" if after >= 0 else "warn"),
         mo.md(f"*Sample project finances. GPU prices in USD from [Hugging Face Spaces](https://huggingface.co/docs/hub/spaces-gpus#hardware-specs), downloaded {rate_date}.*"),
     ])

@@ -22,7 +22,9 @@ uv run marimo run budget_monitor.py
 
 Set `OPENROUTER_API_KEY` in your local `.env` or in the Render service’s Environment settings to enable the AI summary. If the instructor specifies a model, set `OPENROUTER_MODEL` to that model ID. To deploy, create a Render Blueprint using this repository and the included [render.yaml](render.yaml).
 
-Public Render URL and WebEx walkthrough: pending.
+[Open the live budget monitor](https://project-budget-monitor.onrender.com/).
+
+WebEx walkthrough: pending.
 
 ## The person who tried it
 
