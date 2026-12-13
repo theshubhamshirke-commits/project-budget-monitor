@@ -12,7 +12,7 @@
 
 Select a project to see its recorded spending and budget balance. Choose a GPU configuration and the hours you expect to run it, then read the estimated cost and remaining budget. Select **Generate meeting update** for a two-sentence explanation.
 
-For voice selection, click **Select by voice**, allow microphone access, and say a project or GPU name in English. For example, “Select Retail FAQ Assistant and T four small” sets both dropdowns. If speech recognition is unavailable, use the dropdowns directly.
+For voice selection, click **Select by voice**, allow microphone access, and say a project or GPU name in English. For example, say “Select Retail FAQ Assistant and T four small”, review the names, then click **Apply selection** to update both dropdowns and the budget. Click **Select by voice** again for each new command. If speech recognition is unavailable, use the dropdowns directly.
 
 Run from the repository root:
 

@@ -57,7 +57,7 @@ def _(mo, money, query):
     mo.Html(f"""
     <div class="monitor-controls">{project}{gpu}{hours}</div>
     <div class="voice-controls">
-      <button type="button" id="voice-select">Select by voice</button>
+      <button type="button" id="voice-select">Select by voice</button> <button type="button" id="voice-apply" disabled>Apply selection</button>
       <span id="voice-message" role="status" aria-live="polite">Say a project or GPU name, or both joined by “and”. Your browser may send audio to its speech service.</span>
     </div>
     """)
