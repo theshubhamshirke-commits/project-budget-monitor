@@ -2,7 +2,7 @@ import marimo
 
 __generated_with = "0.25.1"
 
-app = marimo.App(width="medium", app_title="BabsonAI Labs · Project Budget Monitor")
+app = marimo.App(width="medium", css_file="monitor.css", app_title="BabsonAI Labs · Project Budget Monitor")
 
 
 @app.cell
@@ -32,9 +32,13 @@ def _():
 
 @app.cell
 def _(mo):
-    mo.md("""
-    # BabsonAI Labs Project Budget Monitor
-    Can your project afford its next GPU run? Pick a sample project, then estimate the cost of the compute time you need.
+    mo.Html("""
+    <header class="monitor-hero">
+      <div class="monitor-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="monitor-brand">BabsonAI Labs</div>
+      <h1>Project Budget Monitor</h1>
+      <p>Can your project afford its next GPU run?</p>
+    </header>
     """)
     return
 
@@ -50,7 +54,7 @@ def _(mo, money, query):
     project = mo.ui.dropdown(project_options, value="Internal Knowledge Search", label="Project")
     gpu = mo.ui.dropdown(gpu_options, value=next(iter(gpu_options)), label="GPU configuration")
     hours = mo.ui.number(start=0, stop=8760, step=0.25, value=100, label="Planned hours")
-    mo.hstack([project, gpu, hours], justify="start", wrap=True)
+    mo.Html(f'<div class="monitor-controls">{project}{gpu}{hours}</div>')
     return gpu, hours, project
 
 
@@ -82,15 +86,21 @@ def _(Decimal, ROUND_HALF_UP, get_budget, gpu, hours, mo, money, project, query)
     else:
         decision = "Over budget"
         outcome = f"{money(abs(after))} over budget after the run"
+    _status = "fits" if after >= 0 else "over"
     mo.vstack([
         mo.md(f"## {name}"),
-        mo.hstack([
-            mo.stat(label="Project budget", value=money(budget)),
-            mo.stat(label="Spent so far", value=money(spent)),
-            mo.stat(label="Available before run", value=money(balance)),
-        ], widths="equal"),
-        mo.callout(mo.plain_text(f"{decision} · {outcome}\nEstimated compute cost: {money(run_cost)} ({hours.value:g} hours × {money(rate)}/hour)."),
-                   kind="success" if after >= 0 else "warn"),
+        mo.Html(f"""
+        <dl class="monitor-metrics">
+          <div><dt>Project budget</dt><dd>{money(budget)}</dd></div>
+          <div><dt>Spent so far</dt><dd>{money(spent)}</dd></div>
+          <div><dt>Available before run</dt><dd>{money(balance)}</dd></div>
+        </dl>
+        <section class="monitor-result {_status}">
+          <strong>{decision}</strong>
+          <h3>{outcome}</h3>
+          <p>Estimated compute cost <b>{money(run_cost)}</b> ({hours.value:g} hours × {money(rate)}/hour)</p>
+        </section>
+        """),
         mo.md(f"*Sample project finances. GPU prices in USD from [Hugging Face Spaces](https://huggingface.co/docs/hub/spaces-gpus#hardware-specs), downloaded {rate_date}.*"),
     ])
     return after, balance, decision, name, run_cost
@@ -106,11 +116,11 @@ def _(alt, mo, project, query):
     for _category, _total in categories:
         chart_rows.append({"Category": _category, "Spending": float(_total)})
     if chart_rows:
-        chart = alt.Chart(alt.Data(values=chart_rows)).mark_bar(color="#267360").encode(
+        chart = alt.Chart(alt.Data(values=chart_rows)).mark_bar(color="#169997", cornerRadiusEnd=4, size=14).encode(
             y=alt.Y("Category:N", sort="-x", title=None),
             x=alt.X("Spending:Q", title="Recorded spending (USD)", axis=alt.Axis(format="$,.0f")),
             tooltip=["Category:N", alt.Tooltip("Spending:Q", format="$,.2f")],
-        ).properties(height=130)
+        ).properties(height=145, width="container")
         spending_panel = mo.ui.altair_chart(chart, chart_selection=False)
     else:
         spending_panel = mo.md("This project has no recorded expenses yet.")

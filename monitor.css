@@ -1,0 +1,97 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+:root {
+  --monitor-sans: "Barlow", "Segoe UI", sans-serif;
+  --monitor-mono: "IBM Plex Mono", "Fira Mono", ui-monospace, monospace;
+  --monitor-grid: rgb(42 115 131 / 5%);
+  --monitor-card: #f6fbfb;
+  --monitor-line: #c6d9da;
+  --monitor-ink: #142e39;
+  --monitor-muted: #47606b;
+}
+body {
+  background-image: linear-gradient(var(--monitor-grid) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--monitor-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.monitor-hero, .monitor-metrics, .monitor-result, .monitor-controls,
+.marimo-cell-output h2, .marimo-cell-output h3 {
+  font-family: var(--monitor-sans);
+}
+.monitor-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.6rem, 5vw, 3.3rem);
+  border-radius: 20px;
+  color: #f1ffff;
+  background: radial-gradient(ellipse at 100% 35%, #18575e, transparent 65%), #091c2a;
+}
+.monitor-hero h1 {
+  position: relative;
+  max-width: 9em;
+  margin: .42em 0 .2em;
+  font: 600 clamp(2.5rem, 6vw, 4.4rem)/.98 var(--monitor-sans);
+  letter-spacing: -.05em;
+  color: inherit;
+}
+.monitor-brand, .monitor-result strong, .monitor-metrics dt {
+  font: 500 .77rem/1.5 var(--monitor-mono);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.monitor-brand { color: #81eddb; }
+.monitor-hero p { position: relative; margin: .8rem 0 0; color: #c5dcdf; font-size: 1.12rem; }
+.monitor-orbit {
+  position: absolute;
+  z-index: -1;
+  top: 48%;
+  right: 14%;
+  width: 28%;
+  aspect-ratio: 1;
+  transform: translate(50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 32%, #83f9dd 1%, #30978f 14%, #185565 35%, #103141 60%, #0c2332 70%);
+  box-shadow: inset -2px -2px 4px #498484, 0 0 45px #55d9bd26;
+}
+.monitor-orbit i {
+  position: absolute;
+  inset: 30% -22%;
+  border: 1px solid #99f6e49c;
+  border-radius: 50%;
+  transform: rotate(-30deg);
+}
+.monitor-orbit i:nth-child(2) { inset: 21% -34%; opacity: .55; }
+.monitor-orbit i:nth-child(3) { inset: 12% -47%; opacity: .27; }
+.monitor-controls { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; align-items: end; padding: .7rem 0; }
+.monitor-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .6rem;
+  margin: 0 0 .8rem;
+}
+.monitor-metrics div {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--monitor-line);
+  border-radius: 12px;
+  background: var(--monitor-card);
+}
+.monitor-metrics dt { color: var(--monitor-muted); font-size: .69rem; }
+.monitor-metrics dd { margin: .35rem 0 0; color: var(--monitor-ink); font: 500 clamp(1.15rem, 2.7vw, 1.65rem)/1.15 var(--monitor-mono); }
+.monitor-result {
+  padding: 1.15rem 1.4rem;
+  border-left: 4px solid #4ddbc2;
+  border-radius: 4px 12px 12px 4px;
+  background: #10333e;
+  color: #f5ffff;
+}
+.monitor-result strong { color: #7ef0d6; }
+.monitor-result h3 { margin: .3rem 0; color: inherit; font: 600 clamp(1.3rem, 3vw, 1.9rem)/1.16 var(--monitor-sans); }
+.monitor-result p { margin: .35rem 0 0; color: #d3e4e5; }
+.monitor-result.over { background: #402b31; border-color: #ffb581; }
+.monitor-result.over strong { color: #ffd1ab; }
+.dark { --monitor-grid: rgb(142 199 207 / 5%); --monitor-card: #182c34; --monitor-line: #34515a; --monitor-ink: #edf9f9; --monitor-muted: #bad2d6; }
+@media (max-width: 600px) {
+  .monitor-orbit { width: 32%; right: 6%; top: 21%; opacity: .33; }
+  .monitor-controls { align-items: start; }
+}
