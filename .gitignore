@@ -232,6 +232,7 @@ __marimo__/
 
 # Variants of .env, such as .env.local, hold keys too. An example file with no real
 # values in it, .env.example, can still be committed.
+.env
 .env.*
 !.env.example
 
