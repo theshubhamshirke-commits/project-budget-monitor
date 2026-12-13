@@ -1,14 +1,18 @@
 <style>
 .voice-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .9rem; font-family: var(--monitor-sans); }
 #voice-select, #voice-apply { border: 1px solid #267771; border-radius: .55rem; background: #10333e; color: white; padding: .45rem .85rem; font: 600 .95rem var(--monitor-sans); cursor: pointer; }
-#voice-apply:disabled { opacity: .5; cursor: default; }
+.voice-controls label { width: 100%; font-weight: 600; }
+#voice-command { width: 100%; box-sizing: border-box; padding: .5rem .75rem; border: 1px solid var(--monitor-line); border-radius: .45rem; background: var(--monitor-card); color: var(--monitor-ink); font: inherit; }
+#voice-message { width: 100%; }
 #voice-select:focus-visible, #voice-apply:focus-visible { outline: 3px solid #239b8c; outline-offset: 2px; }
 #voice-message { flex: 1 1 17rem; color: var(--monitor-muted); font-size: .93rem; }
 </style>
 <script>
 (() => {
   let active = null;
-  let pending = [];
+  let listening = false;
+  let prefix = "";
+  const get = id => document.getElementById(id);
 
   function spokenKey(text) {
     const numbers = {one: 1, two: 2, four: 4, eight: 8, ten: 10, forty: 40};
@@ -27,98 +31,166 @@
       .replace(/\s+(?:(?:project|please)\s*)+$/, "").trim();
   }
 
-  function previewCommand(transcript) {
-    const choices = [];
-    for (const dropdown of document.querySelectorAll(".monitor-controls marimo-dropdown")) {
-      // Marimo renders the actual select inside the dropdown's shadow root.
-      const select = (dropdown.shadowRoot || dropdown).querySelector("select");
-      if (!select) return "The dropdowns are still loading. Please try again.";
-      for (const option of select.options) {
-        const label = option.textContent.split("·")[0].trim();
-        if (label) choices.push({select, option, label, key: spokenKey(label), isProject: !option.textContent.includes("·")});
-      }
+  const small = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+  const tens = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+  function parseHours(words) {
+    const text = words.trim();
+    if (/^\d+(?:\.\d+)?$/.test(text)) return Number(text);
+    if (/^(?:a |one )?half$/.test(text)) return 0.5;
+    if (/^(?:a |one )?quarter$/.test(text)) return 0.25;
+    const fraction = text.match(/^(.+?) and (a half|a quarter|three quarters)$/);
+    if (fraction) return parseHours(fraction[1]) + {"a half": .5, "a quarter": .25, "three quarters": .75}[fraction[2]];
+    const decimal = text.match(/^(.+) point (.+)$/);
+    if (decimal) {
+      const digits = decimal[2].split(" ").map(word => small.indexOf(word));
+      if (digits.some(d => d < 0 || d > 9)) return NaN;
+      return parseHours(decimal[1]) + Number("0." + digits.join(""));
     }
-
-    const selected = [];
-    for (const part of transcript.toLowerCase().split(/\b(?:and|with)\b/)) {
-      const name = commandWords(part);
-      let matches = choices.filter(choice => choice.key === spokenKey(name));
-      // A shorter project name must match whole words and identify exactly one project.
-      if (!matches.length && name.length >= 4) {
-        matches = choices.filter(choice => choice.isProject &&
-          (" " + choice.label.toLowerCase() + " ").includes(" " + name + " "));
-      }
-      if (matches.length !== 1 || selected.some(item => item.select === matches[0].select)) {
-        const suggestions = matches.map(choice => choice.label).join(", ");
-        return 'Heard “' + transcript + '”. ' + (suggestions ? "Please specify one of: " + suggestions : "Try the name shown in the dropdown.") + " Click Select by voice to try again.";
-      }
-      selected.push(matches[0]);
+    let total = 0, group = 0;
+    for (const word of text.split(/[-\s]+/)) {
+      if (small.includes(word)) group += small.indexOf(word);
+      else if (tens.includes(word)) group += 20 + tens.indexOf(word) * 10;
+      else if (word === "hundred") group = (group || 1) * 100;
+      else if (word === "thousand") { total += (group || 1) * 1000; group = 0; }
+      else if (word !== "and") return NaN;
     }
-
-    pending = selected;
-    document.getElementById("voice-apply").disabled = false;
-    return "Ready to apply: " + selected.map(choice => choice.label).join(" and ") + ".";
+    return total + group;
   }
 
+  function readCommand(raw) {
+    let text = raw.toLowerCase().replace(/(\d),(?=\d{3}\b)/g, "$1")
+      .replace(/[!?;,:]/g, " ").replace(/\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
+    if (!text) throw Error("Speak or type a command first.");
+    const updates = [];
+    if (/\b(?:hours?|hrs?)\b/.test(text)) {
+      const numberWord = [...small, ...tens, "hundred", "thousand", "half", "quarter", "quarters"].join("|");
+      const quantity = "(?:minus |negative )?(?:-?\\d+(?:\\.\\d+)?|(?:a |one )?(?:" + numberWord + ")(?:[ -]+(?:and|point|a|" + numberWord + "))*)";
+      const suffix = new RegExp("(?<![a-z0-9.\\-])(" + quantity + ")\\s+(?:hours?|hrs?)\\b");
+      const prefixHours = new RegExp("\\b(?:planned )?hours?\\s+(?:(?:to|is|are|of|at)\\s+)*(" + quantity + ")\\s*$");
+      const match = text.match(suffix) || text.match(prefixHours);
+      const value = match ? parseHours(match[1]) : NaN;
+      if (!Number.isFinite(value) || value < 0 || value > 8760 || !Number.isInteger(value * 4)) {
+        throw Error("Enter hours from 0 to 8,760 in steps of 0.25, for example “for 12.5 hours”.");
+      }
+      updates.push({kind: "hours", value, label: value + " hours"});
+      text = text.replace(match[0], " ");
+    }
+
+    const options = [];
+    for (const host of document.querySelectorAll(".monitor-controls marimo-dropdown")) {
+      const select = (host.shadowRoot || host).querySelector("select");
+      if (!select) throw Error("The dropdowns are loading. Try Apply selection again.");
+      for (const option of select.options) {
+        const label = option.textContent.split("·")[0].trim();
+        if (label) options.push({select, value: option.value, label, key: spokenKey(label), kind: option.textContent.includes("·") ? "gpu" : "project"});
+      }
+    }
+    // Ignore instruction words, then match complete names or a unique project phrase.
+    const words = commandWords(text).replace(/\b(?:i would like|i want|please|choose|set|switch|change|select|use|using|run|the|on|to|with|and|for|at|my|project|gpu|configuration|planned|is)\b/g, " ").trim().split(/\s+/).filter(Boolean);
+    while (words.length) {
+      let choice, length;
+      for (length = words.length; length > 0; length--) {
+        const phrase = words.slice(0, length).join(" ");
+        const key = spokenKey(phrase);
+        let matches = options.filter(item => item.key === key);
+        if (!matches.length && phrase.length >= 4) {
+          matches = options.filter(item => item.kind === "project" && (" " + item.label.toLowerCase() + " ").includes(" " + phrase + " "));
+        }
+        if (matches.length === 1) { choice = matches[0]; break; }
+      }
+      if (!choice || updates.some(item => item.kind === choice.kind)) throw Error("Check the project and GPU names in Your command, then click Apply selection again.");
+      updates.push(choice);
+      words.splice(0, length);
+    }
+    if (!updates.length) throw Error("Include a project, GPU, or a number followed by “hours”.");
+    return updates;
+  }
+
+  function endListening() {
+    listening = false;
+    const previous = active;
+    active = null;
+    if (previous) previous.abort();
+    get("voice-select").textContent = "Select by voice";
+  }
+
+  function startSegment() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const speech = new Recognition();
+    active = speech;
+    speech.lang = "en-US";
+    speech.continuous = true;
+    speech.interimResults = true;
+    speech.onresult = event => {
+      if (active !== speech) return;
+      const chunks = [prefix];
+      for (const result of Array.from(event.results)) chunks.push(result[0].transcript.trim());
+      get("voice-command").value = chunks.filter(Boolean).join(" ");
+    };
+    speech.onend = () => {
+      if (active !== speech || !listening) return;
+      prefix = get("voice-command").value.trim();
+      active = null;
+      // Some browsers end a recognition session on silence even in continuous mode.
+      setTimeout(() => { if (listening && !active) startSegment(); }, 250);
+    };
+    speech.onerror = event => {
+      if (active !== speech || event.error === "no-speech") return;
+      endListening();
+      get("voice-message").textContent = event.error === "not-allowed" ? "Microphone access was denied. You can type your command and apply it." : "Listening stopped. Review or edit your command, then apply it.";
+    };
+    try { speech.start(); }
+    catch { endListening(); get("voice-message").textContent = "Could not start listening. You can type your command instead."; }
+  }
+
+  document.addEventListener("input", event => {
+    if (event.target.id === "voice-command" && listening) endListening();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && listening) endListening();
+  });
   document.addEventListener("click", event => {
     const button = event.target.closest?.("#voice-select, #voice-apply");
     if (!button) return;
-    const message = document.getElementById("voice-message");
-    const apply = document.getElementById("voice-apply");
-    if (button === apply) {
-      if (!pending.length) return;
-      for (const choice of pending) {
-        choice.select.value = choice.option.value;
-        choice.select.dispatchEvent(new Event("change", {bubbles: true}));
-      }
-      message.textContent = "Applied " + pending.map(choice => choice.label).join(" and ") + ".";
-      pending = [];
-      apply.disabled = true;
+    const message = get("voice-message");
+    const field = get("voice-command");
+    if (button.id === "voice-apply") {
+      endListening();
+      try {
+        const updates = readCommand(field.value);
+        const hourHost = document.querySelector(".monitor-controls marimo-number");
+        const input = (hourHost?.shadowRoot || hourHost)?.querySelector("input");
+        if (updates.some(item => item.kind === "hours") && !input) throw Error("The hours input is loading. Try again.");
+        for (const item of updates) {
+          if (item.kind === "hours") {
+            input.focus();
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, String(item.value));
+            input.dispatchEvent(new Event("input", {bubbles: true}));
+            input.blur();
+          } else {
+            item.select.value = item.value;
+            item.select.dispatchEvent(new Event("change", {bubbles: true}));
+          }
+        }
+        message.textContent = "Applied " + updates.map(item => item.label).join(" · ") + ".";
+      } catch (error) { message.textContent = error.message; }
       return;
     }
-    pending = [];
-    apply.disabled = true;
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) {
-      message.textContent = "Speech recognition is unavailable in this browser. Use the dropdowns to select your scenario.";
+    if (listening) {
+      endListening();
+      message.textContent = "Review or edit your command, then click Apply selection.";
       return;
     }
-    if (active) {
-      active.abort();
+    if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+      message.textContent = "Speech recognition is unavailable in this browser. Type your command and click Apply selection.";
       return;
     }
-
-    const recognition = new Recognition();
-    active = recognition;
-    recognition.lang = "en-US";
-    function finish(text) {
-      if (active !== recognition) return;
-      active = null;
-      button.textContent = "Select by voice";
-      message.textContent = text;
-    }
-    recognition.onresult = event => {
-      if (active !== recognition) return;
-      finish(previewCommand(event.results[event.resultIndex][0].transcript));
-      recognition.stop();
-    };
-    recognition.onerror = event => {
-      const messages = {
-        "not-allowed": "Microphone permission was denied. Allow access for this site or use the dropdowns.",
-        "audio-capture": "No microphone is available. Check your microphone or use the dropdowns.",
-        "aborted": "Voice selection canceled.",
-        "no-speech": "No speech detected. Click Select by voice to try again."
-      };
-      finish(messages[event.error] || "Speech recognition is unavailable right now. Try again or use the dropdowns.");
-    };
-    recognition.onend = () => finish("No speech detected. Click Select by voice to try again.");
-    try {
-      recognition.start();
-      button.textContent = "Cancel listening";
-      message.textContent = "Listening… Try “Retail FAQ Assistant and T four small”.";
-    } catch {
-      finish("Could not start the microphone. Use the dropdowns or try again.");
-    }
+    prefix = "";
+    field.value = "";
+    listening = true;
+    button.textContent = "Done speaking";
+    message.textContent = "Listening. Pause as needed, then click Done speaking or Apply selection.";
+    startSegment();
   });
 })();
 </script>

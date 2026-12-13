@@ -12,7 +12,7 @@
 
 Select a project to see its recorded spending and budget balance. Choose a GPU configuration and the hours you expect to run it, then read the estimated cost and remaining budget. Select **Generate meeting update** for a two-sentence explanation.
 
-For voice selection, click **Select by voice**, allow microphone access, and say a project or GPU name in English. For example, say “Select Retail FAQ Assistant and T four small”, review the names, then click **Apply selection** to update both dropdowns and the budget. Click **Select by voice** again for each new command. If speech recognition is unavailable, use the dropdowns directly.
+Click **Select by voice** and say, for example, “Customer Feedback Pilot, T four medium, for two hundred hours.” Pause between phrases and click **Done speaking** when finished. Review or edit **Your command**, then click **Apply selection**. You can change any one field or all three. Planned hours use quarter-hour increments from 0 to 8,760. You can also type into the command box or use the controls directly.
 
 Run from the repository root:
 
@@ -40,7 +40,7 @@ Run `uv run python verify_budget.py` to repeat the [independent CSV check](verif
 
 ## The SQL join and the AI step
 
-The [budget query in the notebook](budget_monitor.py#L73) joins projects and expenses on their shared project ID. A left join keeps projects with no expenses; their spending is zero. Adding expenses before subtracting the total from the project budget prevents counting the budget once per expense. The project selected by the user is passed as a query parameter.
+The [budget query in the notebook](budget_monitor.py#L74) joins projects and expenses on their shared project ID. A left join keeps projects with no expenses; their spending is zero. Adding expenses before subtracting the total from the project budget prevents counting the budget once per expense. The project selected by the user is passed as a query parameter.
 
 ```sql
 SELECT p.project_name, p.budget, COALESCE(SUM(e.amount), 0) AS spent
@@ -50,11 +50,11 @@ WHERE p.project_id = ?
 GROUP BY p.project_id, p.project_name, p.budget;
 ```
 
-The [AI cell](budget_monitor.py#L162) sends the selected scenario and calculated figures to OpenRouter when the user asks for a meeting update. The model translates the result into a budget decision and mentions the leading expense category. The cost estimate and balance shown on screen come directly from the calculations.
+The [AI cell](budget_monitor.py#L163) sends the selected scenario and calculated figures to OpenRouter when the user asks for a meeting update. The model translates the result into a budget decision and mentions the leading expense category. The cost estimate and balance shown on screen come directly from the calculations.
 
 ## The verification question
 
-One question about the [generated budget query](budget_monitor.py#L73) was whether a project with no expenses would disappear. Starting with 12 projects and 180 expense rows, the left join returned 182 rows: each expense appeared once, and the two projects with no expenses each appeared once. Grouping returned all 12 projects. Selecting **Customer Feedback Pilot** confirmed its full **$8,000** was available. At **$2.50/hour**, 3,200 hours exactly used the budget, while 3,200.25 hours went **$0.63 over** after rounding the run cost to cents. This checks the affordability decision, including the boundary at zero. The [Python check](verify_budget.py#L14) repeats the project-by-project comparison from the original CSV files.
+One question about the [generated budget query](budget_monitor.py#L74) was whether a project with no expenses would disappear. Starting with 12 projects and 180 expense rows, the left join returned 182 rows: each expense appeared once, and the two projects with no expenses each appeared once. Grouping returned all 12 projects. Selecting **Customer Feedback Pilot** confirmed its full **$8,000** was available. At **$2.50/hour**, 3,200 hours exactly used the budget, while 3,200.25 hours went **$0.63 over** after rounding the run cost to cents. This checks the affordability decision, including the boundary at zero. The [Python check](verify_budget.py#L14) repeats the project-by-project comparison from the original CSV files.
 
 ## Going further
 
