@@ -1,0 +1,19 @@
+hardware,usd_per_hour,downloaded_on
+Nvidia T4 - small,0.40,2026-12-13
+Nvidia T4 - medium,0.60,2026-12-13
+1x Nvidia L4,0.80,2026-12-13
+4x Nvidia L4,3.80,2026-12-13
+1x Nvidia L40S,1.80,2026-12-13
+4x Nvidia L40S,8.30,2026-12-13
+8x Nvidia L40S,23.50,2026-12-13
+1x Nvidia RTX PRO 6000,2.75,2026-12-13
+2x Nvidia RTX PRO 6000,5.50,2026-12-13
+4x Nvidia RTX PRO 6000,11.00,2026-12-13
+8x Nvidia RTX PRO 6000,22.00,2026-12-13
+Nvidia A10G - small,1.00,2026-12-13
+Nvidia A10G - large,1.50,2026-12-13
+2x Nvidia A10G - large,3.00,2026-12-13
+4x Nvidia A10G - large,5.00,2026-12-13
+Nvidia A100 - large,2.50,2026-12-13
+4x Nvidia A100,10.00,2026-12-13
+8x Nvidia A100,20.00,2026-12-13
