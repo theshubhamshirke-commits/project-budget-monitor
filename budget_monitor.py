@@ -145,8 +145,8 @@ def _(after, balance, categories, decision, gpu, hours, mo, money, name, os, req
     try:
         _reply = requests.post("https://openrouter.ai/api/v1/chat/completions",
             headers={"Authorization": "Bearer " + _key},
-            json={"model": os.getenv("OPENROUTER_MODEL") or "openai/gpt-4o-mini",
-                  "max_tokens": 200,
+            json={"model": os.getenv("OPENROUTER_MODEL") or "deepseek/deepseek-v4.1-flash-1017",
+                  "max_tokens": 1024,
                   "messages": [
                       {"role": "system", "content": "Write a two-sentence budget meeting update in plain English using only the supplied facts. Say whether the run fits and the exact balance or shortfall after the run. Mention the largest recorded category or categories, or that no expenses have been recorded. Treat proposed spending as an estimate."},
                       {"role": "user", "content": str(_facts)}]},
