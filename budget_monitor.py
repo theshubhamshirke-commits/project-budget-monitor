@@ -130,7 +130,7 @@ def _(gpu, hours, mo, project):
 @app.cell
 def _(after, balance, categories, decision, gpu, hours, mo, money, name, os, requests, run_cost, summarize):
     mo.stop(not summarize.value)
-    _key = os.getenv("OPENROUTER_API_KEY")
+    _key = (os.getenv("OPENROUTER_API_KEY") or "").strip()
     mo.stop(not _key, mo.md("The AI summary is unavailable until the app owner configures OpenRouter."))
     _largest = []
     for _category, _amount in categories:
@@ -156,8 +156,21 @@ def _(after, balance, categories, decision, gpu, hours, mo, money, name, os, req
         if not isinstance(_summary, str) or not _summary.strip():
             raise ValueError("Empty summary")
         _panel = mo.plain_text(_summary.strip())
-    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
-        _panel = mo.md("OpenRouter could not return a summary. Check the model and key settings or try again.")
+    except requests.HTTPError as _error:
+        _status = _error.response.status_code
+        _messages = {
+            401: "OpenRouter rejected the API key. Check the instructor-issued key in Render.",
+            402: "This request exceeds the credits available to the OpenRouter key.",
+            403: "OpenRouter denied this request. Check the key’s model and provider permissions.",
+            404: "No endpoint was found for this model. Check the model and provider settings.",
+            429: "OpenRouter is rate-limiting requests. Try again later.",
+        }
+        _panel = mo.plain_text(f"OpenRouter returned HTTP {_status}. " +
+                               _messages.get(_status, "A meeting update is unavailable."))
+    except requests.RequestException:
+        _panel = mo.md("The app could not complete the connection to OpenRouter. Try again.")
+    except (ValueError, KeyError, IndexError, TypeError):
+        _panel = mo.md("OpenRouter responded without a usable text summary. Try again.")
     _panel
     return
 
