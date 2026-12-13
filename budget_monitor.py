@@ -2,7 +2,7 @@ import marimo
 
 __generated_with = "0.25.1"
 
-app = marimo.App(width="medium", css_file="monitor.css", app_title="BabsonAI Labs · Project Budget Monitor")
+app = marimo.App(width="medium", css_file="monitor.css", html_head_file="voice.html", app_title="BabsonAI Labs · Project Budget Monitor")
 
 
 @app.cell
@@ -54,7 +54,13 @@ def _(mo, money, query):
     project = mo.ui.dropdown(project_options, value="Internal Knowledge Search", label="Project")
     gpu = mo.ui.dropdown(gpu_options, value=next(iter(gpu_options)), label="GPU configuration")
     hours = mo.ui.number(start=0, stop=8760, step=0.25, value=100, label="Planned hours")
-    mo.Html(f'<div class="monitor-controls">{project}{gpu}{hours}</div>')
+    mo.Html(f"""
+    <div class="monitor-controls">{project}{gpu}{hours}</div>
+    <div class="voice-controls">
+      <button type="button" id="voice-select">Select by voice</button>
+      <span id="voice-message" role="status" aria-live="polite">Say a project or GPU name, or both joined by “and”. Your browser may send audio to its speech service.</span>
+    </div>
+    """)
     return gpu, hours, project
 
 

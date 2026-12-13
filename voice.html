@@ -1,0 +1,94 @@
+<style>
+.voice-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .9rem; font-family: var(--monitor-sans); }
+#voice-select { border: 1px solid #267771; border-radius: .55rem; background: #10333e; color: white; padding: .45rem .85rem; font: 600 .95rem var(--monitor-sans); cursor: pointer; }
+#voice-select:focus-visible { outline: 3px solid #239b8c; outline-offset: 2px; }
+#voice-message { flex: 1 1 17rem; color: var(--monitor-muted); font-size: .93rem; }
+</style>
+<script>
+(() => {
+  let active = null;
+
+  function spokenKey(text) {
+    const numbers = {one: 1, two: 2, four: 4, eight: 8, ten: 10, forty: 40};
+    return text.toLowerCase()
+      .replace(/\b(?:one|a) hundred\b/g, "100")
+      .replace(/\bsix thousand\b/g, "6000")
+      .replace(/\b(one|two|four|eight|ten|forty)\b/g, word => numbers[word])
+      .replace(/\b(times|by)\b/g, "x")
+      .replace(/nvidia/g, "").replace(/[^a-z0-9]/g, "").replace(/^1x/, "");
+  }
+
+  function applyCommand(transcript) {
+    const choices = [];
+    for (const select of document.querySelectorAll(".monitor-controls select")) {
+      for (const option of select.options) {
+        const label = option.textContent.split("·")[0].trim();
+        if (label) choices.push({select, option, label, key: spokenKey(label)});
+      }
+    }
+
+    const selected = [];
+    for (const part of transcript.toLowerCase().split(/\band\b/)) {
+      const name = part.trim().replace(/^(?:(?:please|select|choose|switch to|set|the|project|gpu configuration|gpu|to)\s+)+/, "");
+      const matches = choices.filter(choice => choice.key === spokenKey(name));
+      if (matches.length !== 1 || selected.some(item => item.select === matches[0].select)) {
+        return 'Heard “' + transcript + '”. Try the full project or GPU name shown in the dropdown.';
+      }
+      selected.push(matches[0]);
+    }
+
+    // Resolve every name before changing any dropdown. Reuse its normal change event.
+    for (const choice of selected) {
+      choice.select.value = choice.option.value;
+      choice.select.dispatchEvent(new Event("change", {bubbles: true}));
+    }
+    return "Selected " + selected.map(choice => choice.label).join(" and ") + ".";
+  }
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest?.("#voice-select");
+    if (!button) return;
+    const message = document.getElementById("voice-message");
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      message.textContent = "Speech recognition is unavailable in this browser. Use the dropdowns to select your scenario.";
+      return;
+    }
+    if (active) {
+      active.abort();
+      return;
+    }
+
+    const recognition = new Recognition();
+    active = recognition;
+    recognition.lang = "en-US";
+    let outcome = "No speech detected. Try again or use the dropdowns.";
+    recognition.onresult = event => {
+      outcome = applyCommand(event.results[0][0].transcript);
+    };
+    recognition.onerror = event => {
+      const messages = {
+        "not-allowed": "Microphone permission was denied. Allow access for this site or use the dropdowns.",
+        "audio-capture": "No microphone is available. Check your microphone or use the dropdowns.",
+        "aborted": "Voice selection canceled.",
+        "no-speech": "No speech detected. Try again."
+      };
+      outcome = messages[event.error] || "Speech recognition is unavailable right now. Try again or use the dropdowns.";
+    };
+    function finish() {
+      active = null;
+      button.textContent = "Select by voice";
+      message.textContent = outcome;
+    }
+    recognition.onend = finish;
+    try {
+      recognition.start();
+      button.textContent = "Cancel listening";
+      message.textContent = "Listening… Try “Retail FAQ Assistant and T four small”.";
+    } catch {
+      outcome = "Could not start the microphone. Use the dropdowns or try again.";
+      finish();
+    }
+  });
+})();
+</script>
