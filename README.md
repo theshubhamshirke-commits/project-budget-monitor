@@ -52,7 +52,7 @@ The [AI cell](budget_monitor.py#L146) sends the selected scenario and calculated
 
 ## The verification question
 
-One question about the generated query was whether a project with no expenses would disappear. Starting with 12 projects and 180 expense rows, the left join returned 182 rows: each expense appeared once, and the two projects with no expenses each appeared once. Grouping returned all 12 projects. Selecting **Customer Feedback Pilot** confirmed its full **$8,000** was available. At **$2.50/hour**, 3,200 hours exactly used the budget, while 3,200.25 hours went **$0.63 over** after rounding the run cost to cents. This checks the affordability decision, including the boundary at zero.
+One question about the [generated budget query](budget_monitor.py#L59) was whether a project with no expenses would disappear. Starting with 12 projects and 180 expense rows, the left join returned 182 rows: each expense appeared once, and the two projects with no expenses each appeared once. Grouping returned all 12 projects. Selecting **Customer Feedback Pilot** confirmed its full **$8,000** was available. At **$2.50/hour**, 3,200 hours exactly used the budget, while 3,200.25 hours went **$0.63 over** after rounding the run cost to cents. This checks the affordability decision, including the boundary at zero. The [Python check](verify_budget.py#L14) repeats the project-by-project comparison from the original CSV files.
 
 ## Going further
 
