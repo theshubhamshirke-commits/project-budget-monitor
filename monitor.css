@@ -90,6 +90,17 @@ body {
 .monitor-result p { margin: .35rem 0 0; color: #d3e4e5; }
 .monitor-result.over { background: #402b31; border-color: #ffb581; }
 .monitor-result.over strong { color: #ffd1ab; }
+.meeting-update {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background-image: linear-gradient(115deg, transparent 40%, rgb(119 238 214 / 8%));
+}
+.meeting-update p {
+  max-width: 62ch;
+  margin: .6rem 0 0;
+  color: #f5ffff;
+  font: 500 clamp(1.2rem, 2.4vw, 1.65rem)/1.45 var(--monitor-sans);
+  overflow-wrap: anywhere;
+}
 .dark { --monitor-grid: rgb(142 199 207 / 5%); --monitor-card: #182c34; --monitor-line: #34515a; --monitor-ink: #edf9f9; --monitor-muted: #bad2d6; }
 @media (max-width: 600px) {
   .monitor-orbit { width: 32%; right: 6%; top: 21%; opacity: .33; }

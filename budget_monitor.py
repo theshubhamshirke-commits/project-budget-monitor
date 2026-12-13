@@ -165,7 +165,14 @@ def _(after, balance, categories, decision, gpu, hours, mo, money, name, os, req
         _summary = _reply.json()["choices"][0]["message"]["content"]
         if not isinstance(_summary, str) or not _summary.strip():
             raise ValueError("Empty summary")
-        _panel = mo.plain_text(_summary.strip())
+        from html import escape
+        _tone = "fits" if after >= 0 else "over"
+        _panel = mo.Html(f"""
+        <section class="monitor-result meeting-update {_tone}" aria-label="Meeting update">
+          <strong>Meeting update · {decision}</strong>
+          <p>{escape(_summary.strip())}</p>
+        </section>
+        """)
     except requests.HTTPError as _error:
         _status = _error.response.status_code
         _messages = {
