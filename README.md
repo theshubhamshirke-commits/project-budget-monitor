@@ -56,6 +56,8 @@ GROUP BY p.project_id, p.project_name, p.budget;
 
 **Generate meeting update** is the project’s OpenRouter AI step. When I click it, the [Python cell](budget_monitor.py#L156) sends the model the selected project, GPU, hours, and calculated budget figures. The model writes two sentences I can read aloud in a meeting. They explain whether the run fits, how much money would be left or how far over budget the run would go, and which expense category accounts for the most spending so far. OpenRouter receives the same scenario details whether I selected them by voice or by hand.
 
+I added this step because a project lead has to explain the decision to people who won't read the dashboard, and the numbers alone don't say whether to go ahead. The model only puts the figures into words; the cost and balance on screen come directly from the SQL and Python calculations.
+
 ## The verification question
 
 One piece of AI-generated code I asked to change was the voice control. My first command worked. When I tried another project and GPU, the app showed the words I had said, but the dropdowns stayed on my earlier choices. Even after a hard refresh, **Apply selection** stayed disabled. That was how I caught the problem: the transcript looked right, but the budget estimate was still for the previous project.
