@@ -30,7 +30,9 @@ WebEx walkthrough: pending.
 
 ## The person who tried it
 
-Phil Ahn and Ian Cox are the intended outside testers. A completed test and feedback have yet to be recorded.
+A friend of mine who works as a software developer tried the very first version of the Project Budget Monitor. She told me it looked plain and felt like there wasn’t much to interact with. After that conversation, I redesigned the dashboard to make the remaining budget easier to spot. I also improved the spending chart so the colored bars made it easier to compare expense categories.
+
+After our call, I saw her using voice commands in Claude. That gave me the idea to let someone say the project name, GPU, and planned hours in my app. After trying several versions of the voice feature, I added the **Your command** text box below the voice button. I wanted the person speaking to see exactly what the app had heard. Now they can pause, finish their sentence, and correct a name or number in the box before clicking **Apply selection** to update the budget estimate.
 
 ## How I know these numbers are right
 
