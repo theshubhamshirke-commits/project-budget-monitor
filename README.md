@@ -52,7 +52,9 @@ WHERE p.project_id = ?
 GROUP BY p.project_id, p.project_name, p.budget;
 ```
 
-The [AI cell](budget_monitor.py#L163) sends the selected scenario and calculated figures to OpenRouter when the user asks for a meeting update. I added this step because a project lead may need to explain the decision in a meeting. The model turns the run cost, the balance after the run, and the largest past expense category into two sentences the lead can read aloud. The cost estimate and balance shown on screen come directly from the calculations.
+**Select by voice** lets me set up a run by saying the project, GPU, and hours. The browser’s [speech recognition](voice.html#L118) turns my words into text in **Your command**. I can correct the transcript before I click **Apply selection**. At that point, [JavaScript](voice.html#L157) matches the words to the controls, and the app recalculates the estimate.
+
+**Generate meeting update** is the project’s OpenRouter AI step. When I click it, the [Python cell](budget_monitor.py#L156) sends the model the selected project, GPU, hours, and calculated budget figures. The model writes two sentences I can read aloud in a meeting. They explain whether the run fits, how much money would be left or how far over budget the run would go, and which expense category accounts for the most spending so far. OpenRouter receives the same scenario details whether I selected them by voice or by hand.
 
 ## The verification question
 
