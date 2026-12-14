@@ -68,3 +68,5 @@ uv run python db/build.py
 ```
 
 Project finances come from the original [BabsonAI Labs course database](https://github.com/theshubhamshirke-commits/oim7510/tree/main/projects/db) and are fictional. Hourly prices are published prices for the listed Hugging Face Spaces configurations.
+
+I also added voice input so someone in a budget meeting can say “Customer Feedback Pilot, T4 medium, for 200 hours” in one sentence. When I tested the first version, I realized that seeing the words on screen mattered as much as recognizing them. I added a text box so the user can pause while speaking, check what the app heard, and correct a project name, GPU, or number of hours. Clicking **Apply selection** then updates the controls and recalculates the estimate.
