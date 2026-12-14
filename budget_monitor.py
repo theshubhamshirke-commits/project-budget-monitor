@@ -123,12 +123,12 @@ def _(alt, mo, project, query):
     for _category, _total in categories:
         chart_rows.append({"Category": _category, "Spending": float(_total)})
     if chart_rows:
-        chart = alt.Chart(alt.Data(values=chart_rows)).mark_bar(color="#169997", cornerRadiusEnd=4, size=14).encode(
+        chart = alt.Chart(alt.Data(values=chart_rows)).mark_bar(fill="#167e80", opacity=1).encode(
             y=alt.Y("Category:N", sort="-x", title=None),
             x=alt.X("Spending:Q", title="Recorded spending (USD)", axis=alt.Axis(format="$,.0f")),
             tooltip=["Category:N", alt.Tooltip("Spending:Q", format="$,.2f")],
         ).properties(height=145, width="container")
-        spending_panel = mo.ui.altair_chart(chart, chart_selection=False)
+        spending_panel = mo.ui.altair_chart(chart, chart_selection=False, legend_selection=False)
     else:
         spending_panel = mo.md("This project has no recorded expenses yet.")
     mo.vstack([mo.md("### Spending by category"), spending_panel])
