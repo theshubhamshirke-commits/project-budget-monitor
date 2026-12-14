@@ -30,7 +30,7 @@ WebEx walkthrough: pending.
 
 ## The person who tried it
 
-A friend of mine who works as a software developer tried the very first version of the Project Budget Monitor. She told me it looked plain and felt like there wasn’t much to interact with. After that conversation, I redesigned the dashboard to make the remaining budget easier to spot. I also improved the spending chart so the colored bars made it easier to compare expense categories.
+A friend of mine who works as a software developer tried the very first version of the Project Budget Monitor. She wanted to understand the background of the project and asked how the design would work if the lab had 100 or 120 projects instead of 12. She told me it looked plain and felt like there wasn’t much to interact with. After that conversation, I redesigned the dashboard to make the remaining budget easier to spot. I also improved the spending chart so the colored bars made it easier to compare expense categories.
 
 After our call, I saw her using voice commands in Claude. That gave me the idea to let someone say the project name, GPU, and planned hours in my app. After trying several versions of the voice feature, I added the **Your command** text box below the voice button. I wanted the person speaking to see exactly what the app had heard. Now they can pause, finish their sentence, and correct a name or number in the box before clicking **Apply selection** to update the budget estimate.
 
@@ -52,9 +52,13 @@ WHERE p.project_id = ?
 GROUP BY p.project_id, p.project_name, p.budget;
 ```
 
-The [AI cell](budget_monitor.py#L163) sends the selected scenario and calculated figures to OpenRouter when the user asks for a meeting update. The model translates the result into a budget decision and mentions the leading expense category. The cost estimate and balance shown on screen come directly from the calculations.
+The [AI cell](budget_monitor.py#L163) sends the selected scenario and calculated figures to OpenRouter when the user asks for a meeting update. I added this step because a project lead may need to explain the decision in a meeting. The model turns the run cost, the balance after the run, and the largest past expense category into two sentences the lead can read aloud. The cost estimate and balance shown on screen come directly from the calculations.
 
 ## The verification question
+
+One piece of AI-generated code I asked to change was the voice control. My first command worked. When I tried another project and GPU, the app showed the words I had said, but the dropdowns stayed on my earlier choices. Even after a hard refresh, **Apply selection** stayed disabled. That was how I caught the problem: the transcript looked right, but the budget estimate was still for the previous project.
+
+I wanted to be able to pause, say the number of hours, and check what the app had heard before applying it. In the [voice-command fix](https://github.com/theshubhamshirke-commits/project-budget-monitor/commit/dd7f2d6d3b3b8b2b0dede95af96fcfd86307214a), we added **Done speaking** and made **Your command** editable. When I tried it again, I could finish my sentence, check the project, GPU, and hours, then click **Apply selection** and see the controls and estimate update.
 
 One question about the [generated budget query](budget_monitor.py#L74) was whether a project with no expenses would disappear. Starting with 12 projects and 180 expense rows, the left join returned 182 rows: each expense appeared once, and the two projects with no expenses each appeared once. Grouping returned all 12 projects. Selecting **Customer Feedback Pilot** confirmed its full **$8,000** was available. At **$2.50/hour**, 3,200 hours exactly used the budget, while 3,200.25 hours went **$0.63 over** after rounding the run cost to cents. This checks the affordability decision, including the boundary at zero. The [Python check](verify_budget.py#L14) repeats the project-by-project comparison from the original CSV files.
 
