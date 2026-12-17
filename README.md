@@ -26,7 +26,7 @@ Set `OPENROUTER_API_KEY` in your local `.env` or in the Render service’s Envir
 
 [Open the live budget monitor](https://project-budget-monitor.onrender.com/).
 
-WebEx walkthrough: pending.
+[Watch the WebEx walkthrough](https://babson.webex.com/recordingservice/sites/babson/recording/6646ea7f6ef44c10a19472b22402ce87/playback).
 
 ## The person who tried it
 
