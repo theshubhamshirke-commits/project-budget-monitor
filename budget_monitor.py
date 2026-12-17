@@ -57,9 +57,9 @@ def _(mo, money, query):
     mo.Html(f"""
     <div class="monitor-controls">{project}{gpu}{hours}</div>
     <div class="voice-controls">
-      <button type="button" id="voice-select">Select by voice</button> <button type="button" id="voice-apply">Apply selection</button>
       <label for="voice-command">Your command</label><textarea id="voice-command" rows="2" placeholder="Customer Feedback Pilot, T4 medium, for 200 hours"></textarea>
-      <span id="voice-message" role="status" aria-live="polite">Speak or type a project, GPU, or planned hours. Pause as needed. Your browser may send audio to its speech service.</span>
+      <span id="voice-message" style="flex-basis: 100%" role="status" aria-live="polite">Speak or type a project, GPU, or planned hours. Pause as needed. Your browser may send audio to its speech service.</span>
+      <button type="button" id="voice-select">Select by voice</button> <button type="button" id="voice-apply">Apply selection</button>
     </div>
     """)
     return gpu, hours, project
